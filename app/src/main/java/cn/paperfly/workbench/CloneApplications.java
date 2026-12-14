@@ -105,7 +105,7 @@ final class CloneApplications {
             String rawName = optionalStringField(info, "name");
             int profileGroupId = optionalIntField(info, "profileGroupId", CloneUserPolicy.NO_PROFILE_GROUP_ID);
             if (!CloneUserPolicy.isClone(ownerUser, id, flags, userType, rawName, profileGroupId)) continue;
-            result.add(new Profile(id, CloneUserPolicy.displayName(rawName)));
+            result.add(new Profile(id, CloneUserPolicy.displayName(rawName, id)));
         }
         return result;
     }

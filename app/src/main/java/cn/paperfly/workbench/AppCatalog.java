@@ -148,6 +148,7 @@ final class AppCatalog {
     private final String ownPackage;
     private final Resources resources;
     private final PackageManager packages;
+    private final AppAliases aliases;
     private final Handler main = new Handler(Looper.getMainLooper());
     private final ExecutorService directoryWorker = Executors.newSingleThreadExecutor();
     private final ExecutorService iconWorker = new ThreadPoolExecutor(
@@ -176,6 +177,7 @@ final class AppCatalog {
         ownPackage = context.getPackageName();
         resources = context.getResources();
         packages = context.getPackageManager();
+        aliases = new AppAliases(context);
         // Both observers live for the process so editors outside Stage share the same cache.
         new PackageEvents(context, this::invalidatePackage);
         BroadcastReceiver localeChanges = new BroadcastReceiver() {
@@ -256,6 +258,23 @@ final class AppCatalog {
 
     void retry() { reload(); }
 
+    /** 已保存的别名，没有则空串。 */
+    String aliasOf(int userId, String component) { return aliases.alias(userId, component); }
+
+    /** 别名优先，没保存过就返回 fallback（给窗口标题等外部命名用）。 */
+    String displayName(int userId, String component, String fallback) {
+        return aliases.resolve(userId, component, fallback);
+    }
+
+    /** 空的 name 等于恢复原名。改完重新扫一遍目录，列表/搜索同步更新。 */
+    void setAlias(int userId, String component, String name) {
+        aliases.set(userId, component, name);
+        if (!started) { dirty = true; return; }
+        dirty = false;
+        locale = resources.getConfiguration().getLocales().toLanguageTags();
+        reload();
+    }
+
     void observe(Observer observer) {
         observers.add(observer);
         observer.directoryChanged(snapshot);
@@ -293,7 +312,8 @@ final class AppCatalog {
                 } catch (RuntimeException missingLabel) {
                     Log.d("AppCatalog", "Launcher label unavailable for " + component, missingLabel);
                 }
-                appendDistinct(entries, seen, new Entry(name, component, activity.packageName, name));
+                String display = aliases.resolve(0, component, name);
+                appendDistinct(entries, seen, new Entry(display, component, activity.packageName, display));
             }
             loadClones(version, entries, seen);
         } catch (RuntimeException error) {
@@ -345,8 +365,10 @@ final class AppCatalog {
                 int userId = users.get(i);
                 if (name == null || userId <= 0 || ownPackage.equals(name.getPackageName())) continue;
                 String label = labels.get(i), profile = profiles.get(i);
-                appendDistinct(entries, seen, new Entry(label + " · " + profile,
-                        name.flattenToString(), name.getPackageName(), label, userId));
+                // 别名替换整个显示名（含「 · 分身 995」后缀），否则分身之间还是同一个名字
+                String display = aliases.resolve(userId, name.flattenToString(), label + " · " + profile);
+                appendDistinct(entries, seen, new Entry(display,
+                        name.flattenToString(), name.getPackageName(), display, userId));
             }
         } catch (Exception error) {
             Log.w("AppCatalog", "Clone launcher query failed", error);

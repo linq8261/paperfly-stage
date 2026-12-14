@@ -943,8 +943,37 @@ final class AppPanel extends Dialog {
         empty.setClickable(retry);
     }
 
-    private void refreshVisibleIcon(AbsListView list, String key) {
-        if (list == null || list.getVisibility() != View.VISIBLE) return;
+    /** 长按应用改名：别名按 userId:component 存本地，保存后目录重扫、列表/搜索一起更新。 */
+    private void renameApp(LibraryTile tile) {
+        String component = tile.component;
+        if (component == null || activity.isFinishing()) return;
+        int userId = tile.userId;
+        String alias = catalog.aliasOf(userId, component);
+        String current = alias.isEmpty() ? tile.name.getText().toString() : alias;
+        WorkbenchDialog dialog = new WorkbenchDialog(activity, "重命名应用",
+                "只改本机显示名，不影响应用本身", 400).panelSurface();
+        EditText input = WorkbenchUi.input(dialog.getContext(), "应用显示名称");
+        input.setText(current);
+        input.setSelection(input.length());
+        input.setContentDescription("应用显示名称");
+        dialog.body.addView(input);
+        dialog.action("取消", false, dialog::dismiss);
+        if (!alias.isEmpty()) {
+            dialog.action("恢复原名", false,
+                    () -> dialog.runAfterDismiss(() -> catalog.setAlias(userId, component, "")));
+        }
+        dialog.action("保存", true, () -> {
+            String value = input.getText().toString().trim();
+            if (value.isEmpty()) {
+                input.setError("请输入名称");
+                return;
+            }
+            dialog.runAfterDismiss(() -> catalog.setAlias(userId, component, value));
+        });
+        dialog.show();
+    }
+
+    private void refreshVisibleIcon(AbsListView list, String key) {        if (list == null || list.getVisibility() != View.VISIBLE) return;
         for (int i = 0; i < list.getChildCount(); i++) {
             View child = list.getChildAt(i);
             if (child instanceof LibraryTile) {
@@ -1056,6 +1085,12 @@ final class AppPanel extends Dialog {
                 addView(name,new LinearLayout.LayoutParams(-1,dp(26)));
             }
             setOnClickListener(v -> launchOrChoose());
+            // 长按改名：分身条目系统名全都一样（ColorOS 上叫 MultiApp），只能靠本机别名区分
+            setOnLongClickListener(v -> {
+                if (!isShowing()) return false;
+                renameApp(this);
+                return true;
+            });
         }
 
         void bind(AppCatalog.Entry entry) {

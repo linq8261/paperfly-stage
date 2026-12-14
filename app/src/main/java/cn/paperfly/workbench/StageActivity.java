@@ -800,7 +800,9 @@ public final class StageActivity extends Activity {
             invalidateOutline();
         }
         AppWindow(int id,AppTarget target,String name,ActivityInfo resolvedInfo){
-            super(StageActivity.this);this.id=id;this.userId=target.userId;this.component=target.component;this.windowId=target.id;this.additionalInstance=target.additionalInstance();this.name=name+(userId!=0?" · 分身":"")+(additionalInstance?" · 新窗口":"");
+            super(StageActivity.this);this.id=id;this.userId=target.userId;this.component=target.component;this.windowId=target.id;this.additionalInstance=target.additionalInstance();
+            String alias=AppCatalog.get(getContext()).displayName(userId,target.component,"");
+            this.name=(alias.isEmpty()?name+(userId!=0?" · 分身 "+userId:""):alias)+(additionalInstance?" · 新窗口":"");
             packageName=target.packageName;
             capabilitySignals=metadataReader.read(component,userId,resolvedInfo);
             displayProfile=displayProfiles.getOrDefault(packageName,AppDisplayProfile.DEFAULT);
@@ -5741,7 +5743,8 @@ public final class StageActivity extends Activity {
             AppCapabilitySignals refreshedSignals=metadataReader.read(w.component,w.userId);
             boolean readyToRetry=info!=null||w.userId!=0;
             String label=info==null?packageName+" · 暂不可用":AppLaunchEntries.label(packages,info);
-            String title=label+(w.userId!=0?" · 分身":"")+(w.additionalInstance?" · 新窗口":"");
+            String alias=AppCatalog.get(StageActivity.this).displayName(w.userId,w.component,"");
+            String title=(alias.isEmpty()?label+(w.userId!=0?" · 分身 "+w.userId:""):alias)+(w.additionalInstance?" · 新窗口":"");
             Drawable loadedIcon=info==null?null:loadAppIcon(info);
             main.post(()->{if(ending||w.removed||generation!=w.metadataGeneration)return;w.available=readyToRetry;w.capabilitySignals=refreshedSignals;w.name=title;w.chrome.name(title);w.cover.name(title);w.setContentDescription("应用窗口："+title);namingDefinition=null;
                 if(loadedIcon!=null){w.badge.icon.setImageDrawable(loadedIcon);w.cover.icon(loadedIcon);}

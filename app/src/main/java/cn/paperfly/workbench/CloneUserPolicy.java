@@ -69,6 +69,15 @@ final class CloneUserPolicy {
         return trimmed;
     }
 
+    /**
+     * 带用户号的分身名：ColorOS/小米这类机器所有克隆用户都叫 MultiApp，只显示「分身」
+     * 会把五个抖音分身写成同一个名字，加用户号才能分清谁是谁。
+     */
+    static String displayName(String rawName, int userId) {
+        String base = displayName(rawName);
+        return "分身".equals(base) ? base + " " + userId : base;
+    }
+
     private static boolean isDisallowedUserType(String userType) {
         if (userType == null || userType.isEmpty()) return false;
         if (USER_TYPE_PROFILE_MANAGED.equals(userType) || USER_TYPE_PROFILE_PRIVATE.equals(userType)) return true;

@@ -77,4 +77,14 @@ public class CloneUserPolicyTest {
         assertEquals("分身", CloneUserPolicy.displayName(null));
         assertEquals("分身应用", CloneUserPolicy.displayName("分身应用"));
     }
+
+    @Test public void cloneNamesCarryUserIdSoIdenticalProfilesStayDistinguishable() {
+        // ColorOS 上 995~999 全叫 MultiApp，只显示「分身」会有 5 条同名抖音
+        assertEquals("分身 995", CloneUserPolicy.displayName("MultiApp", 995));
+        assertEquals("分身 999", CloneUserPolicy.displayName("MultiApp", 999));
+        assertEquals("分身 999", CloneUserPolicy.displayName("XSpace", 999));
+        // 有真名的 profile 保持原样，不额外加号
+        assertEquals("工作资料", CloneUserPolicy.displayName("工作资料", 10));
+        assertEquals("分身应用", CloneUserPolicy.displayName("分身应用", 999));
+    }
 }
