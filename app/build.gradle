@@ -1,4 +1,19 @@
+import java.util.Properties
+
 plugins { id 'com.android.application' }
+
+// local.properties 不进版本库；缺少签名键（或 keystore 不存在）时优雅降级：
+// 不创建 release 签名配置，debug 仍走自动生成的 debug 签名，构建照常可跑。
+def localProps = new Properties()
+def localPropsFile = rootProject.file('local.properties')
+if (localPropsFile.exists()) localPropsFile.withInputStream { localProps.load(it) }
+
+def keystoreFile = null
+def keystorePath = localProps.getProperty('signing.storeFile')
+if (keystorePath) {
+    def candidate = new File(keystorePath).absolute ? new File(keystorePath) : rootProject.file(keystorePath)
+    if (candidate.exists()) keystoreFile = candidate
+}
 
 android {
     namespace 'cn.paperfly.workbench'
@@ -12,12 +27,29 @@ android {
         buildConfigField 'String', 'UPDATE_ORIGIN', '""'
     }
     buildFeatures { aidl true; buildConfig true }
+    signingConfigs {
+        if (keystoreFile != null) {
+            release {
+                storeFile = keystoreFile
+                storePassword = localProps.getProperty('signing.storePassword')
+                keyAlias = localProps.getProperty('signing.keyAlias')
+                keyPassword = localProps.getProperty('signing.keyPassword')
+            }
+        }
+    }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
     }
     buildTypes {
-        release { minifyEnabled false }
+        debug {
+            // 与正式包同一签名，便于直接覆盖安装
+            if (keystoreFile != null) signingConfig = signingConfigs.findByName('release')
+        }
+        release {
+            minifyEnabled false
+            if (keystoreFile != null) signingConfig = signingConfigs.findByName('release')
+        }
     }
 }
 
