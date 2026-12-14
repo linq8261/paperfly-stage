@@ -21,7 +21,7 @@ final class StageCloseHandle extends LinearLayout {
         int padH = WorkbenchUi.dp(context, 4);
         int padV = WorkbenchUi.dp(context, 6);
         setPadding(padH, padV, padH, padV);
-        setBackground(PowerOverlayView.edgeBackground(context));
+        setBackground(PowerOverlayView.edgeBackground(context, false));
 
         TextView glyph = WorkbenchUi.text(context, "✕", 15, 0xf2f5f6f8);
         glyph.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));

@@ -9,8 +9,8 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 /**
- * 固定在工作台左侧中部的功耗/温度块：两行、半透明黑底、无边框，点击打开内存与功耗详情。
- * 位置由 {@link StageActivity} 的布局参数固定为垂直居中贴左，不再支持拖动。
+ * 固定在工作台左侧的功耗/温度块：温度在上、功耗在下，半透明黑底、无边框。
+ * 底边与横向卡片栏（上方小窗）的底边对齐，位置由 {@link StageActivity} 每次布局时设置。
  */
 @SuppressLint("ViewConstructor")
 final class PowerOverlayView extends LinearLayout {
@@ -24,16 +24,26 @@ final class PowerOverlayView extends LinearLayout {
     static final int EDGE_BG_COLOR = 0xb3000000;
     static final int EDGE_RADIUS_DP = 12;
 
-    private final TextView powerLine;
     private final TextView tempLine;
+    private final TextView powerLine;
     private final Runnable onTap;
     private String lastPower = "";
     private String lastTemp = "";
     private int lastTextColor;
 
-    static GradientDrawable edgeBackground(Context context) {
-        // 只有底色，不描边
-        return WorkbenchUi.shape(context, EDGE_BG_COLOR, EDGE_RADIUS_DP);
+    /**
+     * 贴边那一侧的上下两个角是直角，内侧两个角保留圆角：
+     * 左块左上/左下为 0，右块右上/右下为 0。
+     */
+    static GradientDrawable edgeBackground(Context context, boolean leftSide) {
+        GradientDrawable bg = WorkbenchUi.shape(context, EDGE_BG_COLOR, 0);
+        float r = WorkbenchUi.dp(context, EDGE_RADIUS_DP);
+        float z = 0f;
+        // 顺序：左上、右上、右下、左下（每角 x/y 两个值）
+        bg.setCornerRadii(leftSide
+                ? new float[]{z, z, r, r, r, r, z, z}
+                : new float[]{r, r, z, z, z, z, r, r});
+        return bg;
     }
 
     PowerOverlayView(Context context, Runnable onTap) {
@@ -46,25 +56,25 @@ final class PowerOverlayView extends LinearLayout {
         int padH = WorkbenchUi.dp(context, 4);
         int padV = WorkbenchUi.dp(context, 8);
         setPadding(padH, padV, padH, padV);
-        setBackground(edgeBackground(context));
+        setBackground(edgeBackground(context, true));
 
-        powerLine = WorkbenchUi.text(context, "采样中", 12, 0xf2f5f6f8);
-        powerLine.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-        powerLine.setFontFeatureSettings("tnum");
-        powerLine.setMaxLines(1);
-        powerLine.setGravity(Gravity.CENTER);
-        addView(powerLine);
-
-        tempLine = WorkbenchUi.text(context, "—", 11, 0xccf2f5f6);
+        tempLine = WorkbenchUi.text(context, "—", 12, 0xf2f5f6f8);
+        tempLine.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         tempLine.setFontFeatureSettings("tnum");
         tempLine.setMaxLines(1);
         tempLine.setGravity(Gravity.CENTER);
-        LayoutParams tempLp = new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT);
-        tempLp.topMargin = WorkbenchUi.dp(context, 2);
-        addView(tempLine, tempLp);
+        addView(tempLine);
 
-        lastPower = "采样中";
+        powerLine = WorkbenchUi.text(context, "采样中", 11, 0xccf2f5f6);
+        powerLine.setFontFeatureSettings("tnum");
+        powerLine.setMaxLines(1);
+        powerLine.setGravity(Gravity.CENTER);
+        LayoutParams powerLp = new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT);
+        powerLp.topMargin = WorkbenchUi.dp(context, 2);
+        addView(powerLine, powerLp);
+
         lastTemp = "—";
+        lastPower = "采样中";
         lastTextColor = 0xf2f5f6f8;
         setContentDescription("实时功耗与温度，点击查看详情");
         setTooltipText("查看内存与功耗详情");
@@ -95,24 +105,24 @@ final class PowerOverlayView extends LinearLayout {
         String tempText = temp != null ? temp : "—";
         int textColor = textColorFor(snapshot);
         boolean changed = false;
-        if (!powerText.equals(lastPower)) {
-            lastPower = powerText;
-            powerLine.setText(powerText);
-            changed = true;
-        }
         if (!tempText.equals(lastTemp)) {
             lastTemp = tempText;
             tempLine.setText(tempText);
             changed = true;
         }
+        if (!powerText.equals(lastPower)) {
+            lastPower = powerText;
+            powerLine.setText(powerText);
+            changed = true;
+        }
         if (textColor != lastTextColor) {
             lastTextColor = textColor;
-            powerLine.setTextColor(textColor);
-            tempLine.setTextColor((textColor & 0x00ffffff) | 0xcc000000);
+            tempLine.setTextColor(textColor);
+            powerLine.setTextColor((textColor & 0x00ffffff) | 0xcc000000);
             changed = true;
         }
         if (changed) {
-            setContentDescription("实时功耗与温度，" + powerText + "，" + tempText + "，点击查看详情");
+            setContentDescription("实时功耗与温度，" + tempText + "，" + powerText + "，点击查看详情");
         }
     }
 }

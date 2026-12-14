@@ -323,10 +323,10 @@ public final class StageActivity extends Activity {
         scene.addView(topRailHandle,new FrameLayout.LayoutParams(dp(TopRailHandle.TOUCH_WIDTH_DP),dp(TopRailHandle.TOUCH_HEIGHT_DP),Gravity.TOP|Gravity.LEFT));
         powerOverlay=new PowerOverlayView(this,this::showMemory);
         powerOverlay.setVisibility(View.GONE);powerOverlay.setTranslationZ(dp(49));
-        scene.addView(powerOverlay,new FrameLayout.LayoutParams(dp(PowerOverlayView.EDGE_WIDTH_DP),dp(PowerOverlayView.EDGE_HEIGHT_DP),Gravity.CENTER_VERTICAL|Gravity.LEFT));
+        scene.addView(powerOverlay,new FrameLayout.LayoutParams(dp(PowerOverlayView.EDGE_WIDTH_DP),dp(PowerOverlayView.EDGE_HEIGHT_DP),Gravity.TOP|Gravity.LEFT));
         closeHandle=new StageCloseHandle(this,this::closeCurrentWindow);
         closeHandle.setTranslationZ(dp(49));
-        scene.addView(closeHandle,new FrameLayout.LayoutParams(dp(PowerOverlayView.EDGE_WIDTH_DP),dp(PowerOverlayView.EDGE_HEIGHT_DP),Gravity.CENTER_VERTICAL|Gravity.RIGHT));
+        scene.addView(closeHandle,new FrameLayout.LayoutParams(dp(PowerOverlayView.EDGE_WIDTH_DP),dp(PowerOverlayView.EDGE_HEIGHT_DP),Gravity.TOP|Gravity.RIGHT));
         addCard=new FrameLayout(this);
         addCardBackground=new GradientDrawable();addCardBackground.setColor(0x9616181d);addCardBackground.setCornerRadius(dp(18));
         addCardBackground.setStroke(Math.max(1,dp(1)),0x44ffffff,dp(6),dp(4));addCard.setBackground(addCardBackground);
@@ -2012,11 +2012,30 @@ public final class StageActivity extends Activity {
                 addCard.setVisibility(bottom>top?View.VISIBLE:View.INVISIBLE);
             }
         }
+        positionEdgeBlocks();
         parallelDividers.showDropTarget(null,null);
         parallelDividers.showAddTarget(null);
         parallelDividers.update(null,.5f,.5f,.5f);
         parallelWindowControls.update(null,java.util.Collections.emptyList(),java.util.Collections.emptyList(),false,-1);
         updateSplitDivider();
+    }
+    /** 左右两块底边对齐横向卡片栏（上方小窗）的底边；竖排/分屏等布局退回垂直居中。 */
+    private void positionEdgeBlocks(){
+        if(powerOverlay==null||closeHandle==null||scene==null||scene.getHeight()<=0)return;
+        int height=dp(PowerOverlayView.EDGE_HEIGHT_DP);
+        int top;
+        if(horizontalRail()&&stageChromeReady()&&presentedRailBottom()>0){
+            top=Math.max(0,Math.round(presentedRailBottom())-height);
+        }else{
+            top=Math.max(0,(scene.getHeight()-height)/2);
+        }
+        applyEdgeTop(powerOverlay,top,Gravity.TOP|Gravity.LEFT);
+        applyEdgeTop(closeHandle,top,Gravity.TOP|Gravity.RIGHT);
+    }
+    private void applyEdgeTop(View view,int top,int gravity){
+        FrameLayout.LayoutParams lp=(FrameLayout.LayoutParams)view.getLayoutParams();
+        if(lp.gravity==gravity&&lp.topMargin==top)return;
+        lp.gravity=gravity;lp.topMargin=top;view.setLayoutParams(lp);
     }
     private void syncAddCardChrome(int width,int height){
         float uiDensity=getResources().getDisplayMetrics().density;
