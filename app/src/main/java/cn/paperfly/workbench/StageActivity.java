@@ -201,6 +201,7 @@ public final class StageActivity extends Activity {
     private final Runnable powerTick=this::samplePower;
     private boolean powerSampling,powerOverlayEnabled;
     private PowerOverlayView powerOverlay;
+    private StageCloseHandle closeHandle;
     private RailGesture railGesture;
     private TopRailHandle topRailHandle;
     private int menuCutoutTop;
@@ -322,7 +323,10 @@ public final class StageActivity extends Activity {
         scene.addView(topRailHandle,new FrameLayout.LayoutParams(dp(TopRailHandle.TOUCH_WIDTH_DP),dp(TopRailHandle.TOUCH_HEIGHT_DP),Gravity.TOP|Gravity.LEFT));
         powerOverlay=new PowerOverlayView(this,this::showMemory);
         powerOverlay.setVisibility(View.GONE);powerOverlay.setTranslationZ(dp(49));
-        scene.addView(powerOverlay,new FrameLayout.LayoutParams(-2,-2,Gravity.TOP|Gravity.LEFT));
+        scene.addView(powerOverlay,new FrameLayout.LayoutParams(dp(PowerOverlayView.EDGE_WIDTH_DP),dp(PowerOverlayView.EDGE_HEIGHT_DP),Gravity.CENTER_VERTICAL|Gravity.LEFT));
+        closeHandle=new StageCloseHandle(this,this::closeCurrentWindow);
+        closeHandle.setTranslationZ(dp(49));
+        scene.addView(closeHandle,new FrameLayout.LayoutParams(dp(PowerOverlayView.EDGE_WIDTH_DP),dp(PowerOverlayView.EDGE_HEIGHT_DP),Gravity.CENTER_VERTICAL|Gravity.RIGHT));
         addCard=new FrameLayout(this);
         addCardBackground=new GradientDrawable();addCardBackground.setColor(0x9616181d);addCardBackground.setCornerRadius(dp(18));
         addCardBackground.setStroke(Math.max(1,dp(1)),0x44ffffff,dp(6),dp(4));addCard.setBackground(addCardBackground);
@@ -2679,6 +2683,12 @@ public final class StageActivity extends Activity {
         int sceneH=scene!=null&&scene.getHeight()>0?scene.getHeight():logicalHeight;
         return StageLayout.isPhonePortrait(sceneW,sceneH,getResources().getDisplayMetrics().density);
     }
+    private void closeCurrentWindow(){
+        AppWindow w=inputTarget();
+        if(w==null){notice("当前没有可关闭的窗口");return;}
+        // 与菜单里的「关闭当前窗口」同一条路径：StageMenu.Actions.remove() -> remove(w)
+        remove(w);
+    }
     private void windowMenu(){
         AppWindow w=inputTarget();boolean multiMember=w!=null&&slots.card(w.id).apps.size()>1;
         String currentCardId=w!=null&&slots.card(w.id)!=null?slots.card(w.id).id:null;
@@ -3274,33 +3284,20 @@ public final class StageActivity extends Activity {
         syncPowerOverlay();
         saveMenuPreferences();
         schedulePower(true);
-        if(announce)notice(enabled?"已开启功耗浮标（可拖动）":"已关闭功耗浮标");
+        if(announce)notice(enabled?"已开启功耗浮标（固定左侧）":"已关闭功耗浮标");
     }
     private void syncPowerOverlay(){
         if(powerOverlay==null)return;
         boolean visible=powerOverlayEnabled&&!ending;
         powerOverlay.setVisibility(visible?View.VISIBLE:View.GONE);
         if(visible){
-            positionPowerOverlay();
             powerOverlay.render(powerMonitor.latest());
         }
-    }
-    private void positionPowerOverlay(){
-        if(powerOverlay==null||scene==null||scene.getWidth()==0||scene.getHeight()==0)return;
-        float top=dp(6);
-        if(presentation.immersive()){
-            WindowInsets insets=scene.getRootWindowInsets();
-            if(insets!=null){
-                int cutoutTop=WindowCompat.displayCutoutInsetsIgnoringVisibility(insets).top;
-                if(cutoutTop>0)top=Math.max(top,cutoutTop+dp(4));
-            }
-        }
-        powerOverlay.setSafeBounds(dp(8),top,scene.getWidth()-dp(8),scene.getHeight()-dp(8));
     }
     private void showMemory(){
         if(ending)return;WorkbenchDialog dialog=new WorkbenchDialog(this,"内存与功耗","功耗每 2 秒 · 内存每 15 秒更新",480);
         powerRows=WorkbenchUi.column(dialog.getContext());dialog.body.addView(powerRows);
-        android.widget.Switch overlaySwitch=WorkbenchUi.toggle(dialog.getContext(),dialog.body,"常驻功耗浮标","在工作台角落悬浮显示功耗与温度，支持拖动",powerOverlayEnabled);
+        android.widget.Switch overlaySwitch=WorkbenchUi.toggle(dialog.getContext(),dialog.body,"常驻功耗浮标","固定显示在工作台左侧中部，两行显示功耗与温度",powerOverlayEnabled);
         overlaySwitch.setOnCheckedChangeListener((buttonView,isChecked)->setPowerOverlayEnabled(isChecked,false));
         dialog.divider();
         memoryRows=WorkbenchUi.column(dialog.getContext());dialog.body.addView(memoryRows);dialog.divider();
@@ -3974,7 +3971,6 @@ public final class StageActivity extends Activity {
         parallelTools.setSelected(controlsVisible);
         WindowInsets insets=scene.getRootWindowInsets();
         if(insets!=null)positionRestore(insets);
-        positionPowerOverlay();
         if(parallel||cornerMenu||topHandleMode)return;
         FrameLayout.LayoutParams bar=(FrameLayout.LayoutParams)toolbar.getLayoutParams();
         int barWidth=Math.round(railWidth());

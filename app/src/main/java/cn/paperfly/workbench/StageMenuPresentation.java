@@ -279,7 +279,7 @@ final class StageMenuPresentation {
         }
         more.add(new Row(Command.DOCK_SETTINGS, "Dock 栏设置", null, "显示、自动隐藏与固定应用", false, false, true, false));
         more.add(new Row(Command.KEEP_SCREEN_ON, "屏幕常亮", null, "工作台前台期间保持不息屏（挂机常用）", true, keepScreenOn, true, false));
-        more.add(new Row(Command.POWER_OVERLAY, "功耗悬浮胶囊", null, "在角落悬浮显示实时功耗与温度", true, powerOverlay, true, false));
+        more.add(new Row(Command.POWER_OVERLAY, "功耗悬浮块", null, "固定显示在左侧中部，两行显示实时功耗与温度", true, powerOverlay, true, false));
         more.add(new Row(Command.SHORTCUTS, "手势与快捷键", null, "查看多指手势与键盘操作方式", false, false, true, false));
         this.moreRows = Collections.unmodifiableList(more);
     }
