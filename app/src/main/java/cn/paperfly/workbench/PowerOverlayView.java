@@ -19,7 +19,7 @@ final class PowerOverlayView extends LinearLayout {
     static final int COLOR_HOT = WorkbenchUi.DANGER;
 
     /** 左右两块共用，保证两侧完全对称。 */
-    static final int EDGE_WIDTH_DP = 58;
+    static final int EDGE_WIDTH_DP = 52;
     static final int EDGE_HEIGHT_DP = 56;
     static final int EDGE_BG_COLOR = 0xb3000000;
     static final int EDGE_RADIUS_DP = 12;
