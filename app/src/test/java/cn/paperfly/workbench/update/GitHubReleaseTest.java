@@ -34,10 +34,6 @@ public class GitHubReleaseTest {
         assertEquals(SHA256, selected.sha256);
         assertEquals(URI.create(DOWNLOAD), selected.url);
         assertEquals("更新说明", selected.notes);
-        assertTrue(selected.matchesArchive(VERSION, 205, 204));
-        assertFalse(selected.matchesArchive(VERSION, 204, 204));
-        assertFalse(selected.matchesArchive(VERSION, 203, 204));
-        assertFalse(selected.matchesArchive("1.10.3", 205, 204));
     }
 
     @Test public void skipsSameOlderDraftAndPrereleaseMetadata() throws Exception {
@@ -60,19 +56,6 @@ public class GitHubReleaseTest {
         }) {
             JSONObject invalid = release().put("assets", new JSONArray().put(apk().put((String) item[0], item[1])));
             assertThrows(Exception.class, () -> parse(invalid));
-        }
-    }
-
-    @Test public void followsOnlyGitHubReleaseCdnWithHttpsAndSignedQuery() {
-        String path = "/github-production-release-asset/145784175/asset";
-        String legitimate = "https://release-assets.githubusercontent.com" + path + "?signature=example";
-        assertEquals(URI.create(legitimate), GitHubRelease.downloadRedirect(legitimate));
-        for (String url : new String[]{null, path, legitimate.replace("https:", "http:"),
-                legitimate.replace(".com", ".com.evil.test"), legitimate.replace(".com", ".com:8080"),
-                legitimate.replace("://", "://account@"), legitimate + "#fragment",
-                legitimate.replace(path, "/elsewhere/asset"),
-                legitimate.replace(path, "/github-production-release-asset/../elsewhere")}) {
-            assertThrows(IllegalArgumentException.class, () -> GitHubRelease.downloadRedirect(url));
         }
     }
 }

@@ -42,10 +42,6 @@ public final class UpdateRelease {
         require(normalizedHash.matches("[0-9a-f]{64}"),"更新包校验信息无效");
         return new UpdateRelease(code,version,notes,url,size,normalizedHash);
     }
-    boolean matchesArchive(String name,long code,long installedCode){
-        return code>installedCode&&version.equals(name)
-                &&(versionCode==APK_VERSION_CODE_ONLY||versionCode==code);
-    }
     private static int port(URI url){return url.getPort()>=0?url.getPort():"https".equalsIgnoreCase(url.getScheme())?443:80;}
     static long integer(JSONObject value,String key)throws Exception{
         String raw=String.valueOf(value.get(key));require(raw.matches("[0-9]{1,12}"),"更新清单整数无效");return Long.parseLong(raw);

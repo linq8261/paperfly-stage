@@ -9,7 +9,6 @@ import org.json.JSONObject;
 /** Stable Android releases published by the project's public GitHub repository. */
 final class GitHubRelease {
     private static final String REPOSITORY = "businiaoyo/paperfly-stage";
-    static final String PAGE = "https://github.com/" + REPOSITORY + "/releases/latest";
     static final URI LATEST = URI.create("https://api.github.com/repos/" + REPOSITORY + "/releases/latest");
     private static final Pattern VERSION =
             Pattern.compile("(0|[1-9][0-9]{0,8})\\.(0|[1-9][0-9]{0,8})\\.(0|[1-9][0-9]{0,8})");
@@ -43,23 +42,6 @@ final class GitHubRelease {
         UpdateRelease.require(digest.startsWith("sha256:"), "GitHub 安装包缺少 SHA-256 校验值");
         return UpdateRelease.fromGitHub(version, release.optString("body", ""), url,
                 UpdateRelease.integer(apk, "size"), digest.substring(7));
-    }
-
-    static URI downloadRedirect(String location) {
-        UpdateRelease.require(location != null, "GitHub 下载重定向缺少地址");
-        URI target;
-        try {
-            target = URI.create(location);
-        } catch (IllegalArgumentException error) {
-            throw new IllegalArgumentException("GitHub 下载跳转地址无效");
-        }
-        UpdateRelease.require("https".equals(target.getScheme())
-                && "release-assets.githubusercontent.com".equals(target.getHost())
-                && (target.getPort() == -1 || target.getPort() == 443)
-                && target.getUserInfo() == null && target.getFragment() == null
-                && target.getRawPath().startsWith("/github-production-release-asset/")
-                && target.normalize().equals(target), "GitHub 下载跳转目标无效");
-        return target;
     }
 
     private static int compare(Matcher first, Matcher second) {

@@ -18,6 +18,7 @@ import cn.paperfly.workbench.activation.RootActivation;
 import cn.paperfly.workbench.activation.ShizukuActivation;
 import cn.paperfly.workbench.activation.WirelessActivationActivity;
 import cn.paperfly.workbench.update.UpdateClient;
+import cn.paperfly.workbench.update.UpdateRelease;
 import cn.paperfly.workbench.data.WorkspacePersistence;
 import cn.paperfly.workbench.model.ReloadAppPolicy;
 import cn.paperfly.workbench.model.WorkspaceLibrary;
@@ -115,6 +116,27 @@ public final class MainActivity extends Activity {
             @Override public void onStatus(String message,boolean ready){authorized=ready;updateEnter();}
             @Override public void onResult(String title,String detail){new AlertDialog.Builder(MainActivity.this).setTitle(title).setMessage(detail).setPositiveButton("完成",null).show();}
         });
+        checkUpdatesOnLaunch();
+    }
+    private static final java.util.concurrent.atomic.AtomicBoolean updateCheckStarted=new java.util.concurrent.atomic.AtomicBoolean();
+    private void checkUpdatesOnLaunch(){
+        if(!updateCheckStarted.compareAndSet(false,true))return;
+        Thread worker=new Thread(()->{
+            UpdateRelease found;
+            try(UpdateClient client=new UpdateClient()){found=client.check();}
+            catch(Exception error){return;}
+            if(found==null)return;
+            main.post(()->showUpdateNotice(found));
+        },"update-check");
+        worker.setDaemon(true);worker.start();
+    }
+    private void showUpdateNotice(UpdateRelease release){
+        if(isFinishing()||isDestroyed())return;
+        String notes=release.notes==null?"":release.notes.trim();
+        if(notes.length()>1200)notes=notes.substring(0,1200)+"…";
+        String message=(notes.isEmpty()?"有新版本可用。":notes)+"\n\n当前版本 "+BuildConfig.VERSION_NAME+" → 新版本 "+release.version;
+        new AlertDialog.Builder(this).setTitle("发现新版本 "+release.version)
+                .setMessage(message).setPositiveButton("知道了",null).show();
     }
     private void enterWorkspace(){
         if(!active||!authorized||!workspaceLoaded||launching)return;
@@ -300,8 +322,6 @@ public final class MainActivity extends Activity {
         }
         dialog.row(WorkbenchIcon.Kind.PLUS,getString(R.string.home_qs_tile_title),
                 QuickSettingsTilePolicy.subtitle(Build.VERSION.SDK_INT),true,false,()->{dialog.dismiss();requestAddQuickSettingsTile();});
-        String updateSource=UpdateClient.usesGitHub()?"从 GitHub 检查并安装新版本":"从 NAS 检查并安装新版本";
-        dialog.row(WorkbenchIcon.Kind.NEXT,"软件更新",updateSource,true,false,()->{dialog.dismiss();startActivity(new Intent(this,SoftwareUpdateActivity.class));});
         dialog.row(WorkbenchIcon.Kind.CHECK,authorized?"连接状态":"激活工作台",authorized?"已连接，可查看激活设置":"在这台平板上完成，无需电脑",true,false,this::openActivation);
         dialog.row(WorkbenchIcon.Kind.SHORTCUT,"USB 激活说明","使用电脑连接平板激活",true,false,this::activation);
         dialog.divider();dialog.row(WorkbenchIcon.Kind.MEMORY,"诊断记录","查看最近的窗口运行情况",true,false,this::report);
